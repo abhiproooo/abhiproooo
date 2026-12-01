@@ -25,9 +25,11 @@ import {
 } from "@/modules/harnesses/opencode-storage";
 
 const EMPTY: SavedOpenCodeConnection = {
+  // Termux OpenCode service is pinned to 127.0.0.1:4096 (see
+  // scripts/termux-opencode-setup.sh). Keep these defaults in sync with it.
   url: "http://127.0.0.1:4096",
   username: "opencode",
-  password: "",
+  password: "neutral",
   directory: "",
 };
 
@@ -39,7 +41,7 @@ export function OpenCodeConnectionForm({
   const [connection, setConnection] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"qr" | "manual">("qr");
+  const [mode, setMode] = useState<"qr" | "manual">("manual");
   const [manualMode, setManualMode] = useState<"pairing" | "server">("server");
   const [pairing, setPairing] = useState<{ url: string; code: string } | null>(
     null,

@@ -57,6 +57,29 @@ setup, and security details. The
 [Claude](tools/claude-bridge/README.md) notes remain available for deeper
 walkthroughs.
 
+## Termux OpenCode server (default in this fork)
+
+This fork ships with the OpenCode connection form pre-filled for an OpenCode
+service running inside Termux on the same phone:
+
+| Setting | Value |
+| --- | --- |
+| Server URL | `http://127.0.0.1:4096` |
+| Username | `opencode` |
+| Password | `neutral` |
+
+Pin those values once inside Termux, then start OpenCode as usual:
+
+```bash
+./scripts/termux-opencode-setup.sh
+```
+
+The script writes the port and password to `~/.config/opencode/service.json`,
+so the background service keeps listening on `127.0.0.1:4096` across restarts.
+After that, open Mobile Agent → **Settings → Harnesses → OpenCode → Connect**.
+The connection is saved, so later launches reconnect to the same Termux
+instance automatically.
+
 ## Contributing
 
 Contributions are welcome. Feel free to open an issue for bug reports, feature requests, or submit a pull request if you'd like to contribute.
