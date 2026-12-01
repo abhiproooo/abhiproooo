@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mobile Agent",
     "slug": "mobile-agent",
-    "version": "2.2.3",
+    "version": "2.2.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile-agent",
@@ -11,7 +11,7 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/7944daea-4e83-4c42-8bb5-604ac6ec6ea8"
+      "enabled": false
     },
     "ios": {
       "icon": "./assets/expo.icon",
@@ -26,7 +26,7 @@
       }
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.REQUEST_INSTALL_PACKAGES",

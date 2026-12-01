@@ -16,7 +16,7 @@ export const BASE_AGENT_SYSTEM_PROMPT = `
 
 ## Info related to Mobile agent:
 - Docs: https://mobile-agent.vercel.app/docs
-- Issues/Feature request: https://github.com/TecnicalBot/mobile-agent/issues
+- Issues/Feature request: https://github.com/abhiproooo/abhiproooo/issues
 
 ## Info about the chat renderer we have (Just for your info, Do not announce it):
 - Tappable links

@@ -2,17 +2,23 @@ import * as SecureStore from "expo-secure-store";
 
 import { normalizeOpenCodeUrl, type OpenCodeConnection } from "./opencode";
 
-const KEY = "opencode_harness_connection_v1";
+// v2 deliberately does not reuse the v1 key. Older installs can have the
+// hosted "limits hit" server saved in v1; that connection must not win over the
+// Termux defaults this fork ships with. Local v1 connections are migrated.
+const KEY = "opencode_harness_connection_v2";
+const LEGACY_KEY = "opencode_harness_connection_v1";
 
 export type SavedOpenCodeConnection = OpenCodeConnection & {
   sessionID?: string;
 };
 
-// The connection password belongs in SecureStore, never the app database or logs.
-export async function loadOpenCodeConnection(): Promise<SavedOpenCodeConnection | null> {
-  const raw = await SecureStore.getItemAsync(KEY);
-  if (!raw) return null;
-  const value: unknown = JSON.parse(raw);
+function decodeConnection(raw: string): SavedOpenCodeConnection | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
   if (!value || typeof value !== "object") return null;
   const connection = value as Record<string, unknown>;
   if (
@@ -22,19 +28,50 @@ export async function loadOpenCodeConnection(): Promise<SavedOpenCodeConnection 
     typeof connection.directory !== "string"
   )
     return null;
-  return {
-    url: normalizeOpenCodeUrl(connection.url, {
+  try {
+    return {
+      url: normalizeOpenCodeUrl(connection.url, {
+        allowInsecureLan: connection.allowInsecureLan === true,
+      }),
       allowInsecureLan: connection.allowInsecureLan === true,
-    }),
-    allowInsecureLan: connection.allowInsecureLan === true,
-    password: connection.password,
-    username: connection.username,
-    directory: connection.directory,
-    sessionID:
-      typeof connection.sessionID === "string"
-        ? connection.sessionID
-        : undefined,
-  };
+      password: connection.password,
+      username: connection.username,
+      directory: connection.directory,
+      sessionID:
+        typeof connection.sessionID === "string"
+          ? connection.sessionID
+          : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isLoopback(url: string) {
+  try {
+    const host = new URL(url).hostname;
+    return host === "127.0.0.1" || host === "[::1]" || host === "::1";
+  } catch {
+    return false;
+  }
+}
+
+// The connection password belongs in SecureStore, never the app database or logs.
+export async function loadOpenCodeConnection(): Promise<SavedOpenCodeConnection | null> {
+  const raw = await SecureStore.getItemAsync(KEY);
+  if (raw) return decodeConnection(raw);
+
+  const legacy = await SecureStore.getItemAsync(LEGACY_KEY);
+  if (!legacy) return null;
+  const migrated = decodeConnection(legacy);
+  if (migrated && isLoopback(migrated.url)) {
+    await saveOpenCodeConnection(migrated);
+    return migrated;
+  }
+  // Drop the old hosted connection (and any malformed value) so the first
+  // launch of this fork falls through to the Termux defaults.
+  await SecureStore.deleteItemAsync(LEGACY_KEY);
+  return null;
 }
 
 export async function saveOpenCodeConnection(
@@ -44,5 +81,8 @@ export async function saveOpenCodeConnection(
 }
 
 export async function forgetOpenCodeConnection() {
-  await SecureStore.deleteItemAsync(KEY);
+  await Promise.all([
+    SecureStore.deleteItemAsync(KEY),
+    SecureStore.deleteItemAsync(LEGACY_KEY),
+  ]);
 }

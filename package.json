@@ -2,7 +2,7 @@
   "name": "Mobile Agent",
   "description": "An AI agent that runs on your phone.",
   "main": "index.js",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.7",
     "@ai-sdk/google": "^4.0.6",
@@ -117,7 +117,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/TecnicalBot/mobile-agent"
+    "url": "https://github.com/abhiproooo/abhiproooo"
   },
   "license": "MIT",
   "scripts": {

@@ -64,7 +64,7 @@ service running inside Termux on the same phone:
 
 | Setting | Value |
 | --- | --- |
-| Server URL | `http://127.0.0.1:4096` |
+| Server URL | `http://127.0.0.1:49374` |
 | Username | `opencode` |
 | Password | `neutral` |
 
@@ -75,10 +75,18 @@ Pin those values once inside Termux, then start OpenCode as usual:
 ```
 
 The script writes the port and password to `~/.config/opencode/service.json`,
-so the background service keeps listening on `127.0.0.1:4096` across restarts.
-After that, open Mobile Agent → **Settings → Harnesses → OpenCode → Connect**.
-The connection is saved, so later launches reconnect to the same Termux
-instance automatically.
+so the background service keeps listening on `127.0.0.1:49374` across restarts.
+`49374` is already the default port for OpenCode's `latest` channel, so a fresh
+Termux install uses the same address even before the script is run. After that,
+open Mobile Agent → **Settings → Harnesses → OpenCode → Connect**. The
+connection is saved, so later launches reconnect to the same Termux instance
+automatically.
+
+If you wipe Termux completely, OpenCode generates a new random service password
+on the next start. The app cannot read Termux's private files or bypass that
+password, so after a wipe run the setup script once (or use **Scan QR code**
+with `opencode pair`). The server URL stays `127.0.0.1:49374`, so only the
+password needs to be restored.
 
 ## Contributing
 
