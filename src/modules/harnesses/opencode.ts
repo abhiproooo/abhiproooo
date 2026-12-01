@@ -120,7 +120,7 @@ export function parseOpenCodePairingLink(
   };
 }
 
-function isPrivateAddress(host: string) {
+export function isPrivateAddress(host: string) {
   const parts = host.split(".").map(Number);
   if (
     parts.length === 4 &&

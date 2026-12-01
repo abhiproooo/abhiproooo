@@ -1,6 +1,10 @@
 import * as SecureStore from "expo-secure-store";
 
-import { normalizeOpenCodeUrl, type OpenCodeConnection } from "./opencode";
+import {
+  isPrivateAddress,
+  normalizeOpenCodeUrl,
+  type OpenCodeConnection,
+} from "./opencode";
 
 // v2 deliberately does not reuse the v1 key. Older installs can have the
 // hosted "limits hit" server saved in v1; that connection must not win over the
@@ -47,10 +51,15 @@ function decodeConnection(raw: string): SavedOpenCodeConnection | null {
   }
 }
 
-function isLoopback(url: string) {
+function isLocalOrPrivate(url: string) {
   try {
     const host = new URL(url).hostname;
-    return host === "127.0.0.1" || host === "[::1]" || host === "::1";
+    return (
+      host === "127.0.0.1" ||
+      host === "[::1]" ||
+      host === "::1" ||
+      isPrivateAddress(host)
+    );
   } catch {
     return false;
   }
@@ -64,7 +73,7 @@ export async function loadOpenCodeConnection(): Promise<SavedOpenCodeConnection 
   const legacy = await SecureStore.getItemAsync(LEGACY_KEY);
   if (!legacy) return null;
   const migrated = decodeConnection(legacy);
-  if (migrated && isLoopback(migrated.url)) {
+  if (migrated && isLocalOrPrivate(migrated.url)) {
     await saveOpenCodeConnection(migrated);
     return migrated;
   }
