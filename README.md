@@ -88,6 +88,11 @@ password, so after a wipe run the setup script once (or use **Scan QR code**
 with `opencode pair`). The server URL stays `127.0.0.1:49374`, so only the
 password needs to be restored.
 
+This fork is published as Android package `com.abhiproooo.mobileagent`, so it
+installs alongside the official Mobile Agent app instead of replacing it. The
+official app and its local chats are left untouched; the Termux build starts
+with its own fresh settings.
+
 ## Contributing
 
 Contributions are welcome. Feel free to open an issue for bug reports, feature requests, or submit a pull request if you'd like to contribute.
