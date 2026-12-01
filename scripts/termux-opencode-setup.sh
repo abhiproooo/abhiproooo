@@ -36,5 +36,5 @@ opencode service set password "$PASSWORD"
 
 echo ""
 echo "OpenCode is pinned to http://127.0.0.1:${PORT} (password: ${PASSWORD})."
-echo "Start OpenCode as usual, then open Mobile Agent:"
+echo "Start OpenCode as usual, then open Harness:"
 echo "  Settings -> Harnesses -> OpenCode -> Connect."
