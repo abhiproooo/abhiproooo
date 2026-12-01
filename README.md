@@ -78,7 +78,7 @@ The script writes the port and password to `~/.config/opencode/service.json`,
 so the background service keeps listening on `127.0.0.1:49374` across restarts.
 `49374` is already the default port for OpenCode's `latest` channel, so a fresh
 Termux install uses the same address even before the script is run. After that,
-open Mobile Agent → **Settings → Harnesses → OpenCode → Connect**. The
+open Harness → **Settings → Harnesses → OpenCode → Connect**. The
 connection is saved, so later launches reconnect to the same Termux instance
 automatically.
 
@@ -88,10 +88,10 @@ password, so after a wipe run the setup script once (or use **Scan QR code**
 with `opencode pair`). The server URL stays `127.0.0.1:49374`, so only the
 password needs to be restored.
 
-This fork is published as Android package `com.abhiproooo.mobileagent`, so it
-installs alongside the official Mobile Agent app instead of replacing it. The
-official app and its local chats are left untouched; the Termux build starts
-with its own fresh settings.
+This fork installs as **Harness** (Android package
+`com.abhiproooo.mobileagent`), so it sits alongside the official Mobile Agent
+app instead of replacing it. The official app and its local chats are left
+untouched; Harness starts with its own fresh settings.
 
 ## Contributing
 
