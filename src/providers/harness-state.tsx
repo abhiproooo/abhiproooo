@@ -94,6 +94,7 @@ import {
 import {
   buildDetachedTranscriptText,
   createOpenCodeConversationAdapter,
+  isFabricatedOpenCodeSessionID,
   mergeHarnessTranscript,
 } from "@/modules/harnesses/opencode-transfer";
 import {
@@ -762,7 +763,13 @@ function useOpenCodeHarnessController() {
     let nextSessionID: string | null = null;
     let nextSession: SessionInfo | null = null;
 
-    if (existing && existing.providerId === conversationAdapter.providerId) {
+    if (
+      existing &&
+      existing.providerId === conversationAdapter.providerId &&
+      // Older builds minted ids on the device, which OpenCode's free tier
+      // rejects. Re-import those chats so they get a server id.
+      !isFabricatedOpenCodeSessionID(existing.sessionID)
+    ) {
       // An export failure is recoverable: keep the original session as long as
       // it still exists. Creating a duplicate session here loses permissions
       // and splits the conversation.

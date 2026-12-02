@@ -115,6 +115,25 @@ account or `EXPO_TOKEN`:
 The release APK uses the standard Expo template debug keystore, which is enough
 for sideloading but is not a Play Store signing key.
 
+## OpenCode session ids
+
+`src/modules/harnesses/opencode-transfer.ts`
+
+Chats were imported into sessions with ids generated on the device
+(`ses_mobile_…`). OpenCode derives the provider's free-tier identity from the
+session id's machine prefix, so those sessions failed with "Free usage limit
+reached" even when the Termux server was signed in and working.
+
+- `importConversation` now creates a session first so OpenCode assigns the id,
+  deletes it, then imports the transcript into that same server-issued id.
+- The import retries once if the reserved id is still in use.
+- `isFabricatedOpenCodeSessionID` flags old `ses_mobile_…` links.
+
+`src/providers/harness-state.tsx`
+
+- Attaching a chat skips reuse of a linked `ses_mobile_…` session, so old chats
+  are re-imported with a valid server id instead of hitting the free limit.
+
 ## Documentation
 
 `README.md`

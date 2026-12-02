@@ -1,6 +1,5 @@
 import type {
   OpenCodeClient,
-  SessionInfo,
   SessionMessageInfo,
 } from "@opencode/client";
 import type { StoredMessage } from "@/core/types/app-state";
@@ -22,10 +21,13 @@ const EMPTY_TOKENS = {
   cache: { read: 0, write: 0 },
 } as const;
 
-function newSessionID() {
-  return `ses_mobile_${Date.now().toString(36)}${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
+// Session ids created by older builds were generated on the device. OpenCode
+// derives the provider's billing identity from the id's machine prefix, so
+// those ids are treated as a different machine and hit the free-tier limit.
+const FABRICATED_SESSION_PREFIX = "ses_mobile_";
+
+export function isFabricatedOpenCodeSessionID(sessionID: string) {
+  return sessionID.startsWith(FABRICATED_SESSION_PREFIX);
 }
 
 function storedMessageID(message: StoredMessage, index: number) {
@@ -209,48 +211,36 @@ export function createOpenCodeConversationAdapter(
     },
 
     async importConversation(input, signal) {
-      const sessionID = newSessionID();
-      let template: SessionInfo | null = null;
-      let temporarySessionID: string | null = null;
-
-      const listed = await client.session.list(
+      // Let the server mint the session id. OpenCode derives the provider's
+      // free-tier identity from the id's machine prefix, so on-device ids are
+      // rejected with "Free usage limit reached" even when the server itself
+      // is signed in. Reserve a real id, release it, then import into it.
+      const seed = await client.session.create(
         {
-          directory: input.directory ?? undefined,
-          limit: 1,
-          archived: false,
+          title: input.title || "Linked chat",
+          location: input.directory
+            ? { directory: input.directory }
+            : undefined,
         },
         { signal },
       );
-      template = listed.data[0] ?? null;
+      const sessionID = seed.id;
 
-      if (!template) {
-        template = await client.session.create(
-          {
-            title: input.title,
-            location: input.directory
-              ? { directory: input.directory }
-              : undefined,
-          },
-          { signal },
-        );
-        temporarySessionID = template.id;
-      }
-
-      try {
-        await client.session.import(
+      const importTranscript = () =>
+        client.session.import(
           {
             info: {
               id: sessionID,
-              projectID: template.projectID,
+              projectID: seed.projectID,
               cost: 0,
               tokens: EMPTY_TOKENS,
               time: { created: Date.now(), updated: Date.now() },
               title: input.title || "Linked chat",
               metadata: {
-                ...(template.metadata ?? {}),
+                ...(seed.metadata ?? {}),
                 mobileAgentConversationId: input.conversationId,
               },
-              location: template.location,
+              location: seed.location,
               ...(input.agent ? { agent: input.agent } : {}),
               ...(input.model ? { model: input.model } : {}),
             },
@@ -258,12 +248,21 @@ export function createOpenCodeConversationAdapter(
           },
           { signal },
         );
-      } finally {
-        if (temporarySessionID) {
-          await client.session
-            .remove({ sessionID: temporarySessionID }, { signal })
-            .catch(() => {});
-        }
+
+      // The seed row has to be gone before the import can claim its id.
+      await client.session
+        .remove({ sessionID }, { signal })
+        .catch(() => {});
+
+      try {
+        await importTranscript();
+      } catch {
+        // A lingering delete can race the import. Release the id again and
+        // retry once before surfacing the original failure.
+        await client.session
+          .remove({ sessionID }, { signal })
+          .catch(() => {});
+        await importTranscript();
       }
 
       return { sessionID };

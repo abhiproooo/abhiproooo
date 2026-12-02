@@ -9,6 +9,7 @@ import {
   buildDetachedTranscriptText,
   createOpenCodeConversationAdapter,
   detachedLocalMessages,
+  isFabricatedOpenCodeSessionID,
   localMessagesToOpenCode,
   mergeHarnessTranscript,
 } from "./opencode-transfer";
@@ -324,7 +325,7 @@ describe("detached transcript reconciliation", () => {
 });
 
 describe("OpenCode conversation transfer adapter", () => {
-  it("imports a transcript using an existing session as the info template", async () => {
+  it("reserves a server session id and imports into it", async () => {
     const { client, importMock, removeMock } = makeClient({});
     const adapter = createOpenCodeConversationAdapter(client);
 
@@ -338,7 +339,9 @@ describe("OpenCode conversation transfer adapter", () => {
       directory: "/workspace",
     });
 
-    expect(result.sessionID).toMatch(/^ses_mobile_/);
+    // The id must come from the server, not from the device.
+    expect(result.sessionID).toBe("ses_temporary");
+    expect(result.sessionID).not.toMatch(/^ses_mobile_/);
     expect(importMock).toHaveBeenCalledTimes(1);
     const payload = importMock.mock.calls[0][0];
     expect(payload.info).toMatchObject({
@@ -353,17 +356,20 @@ describe("OpenCode conversation transfer adapter", () => {
       },
     });
     expect(payload.messages).toHaveLength(3);
-    expect(removeMock).not.toHaveBeenCalled();
+    expect(removeMock).toHaveBeenCalledWith(
+      { sessionID: result.sessionID },
+      expect.objectContaining({ signal: undefined }),
+    );
   });
 
-  it("creates and removes a temporary template when no session exists", async () => {
-    const { client, importMock, removeMock } = makeClient({
-      list: vi.fn().mockResolvedValue({ data: [], cursor: null }),
-      create: vi.fn().mockResolvedValue({ ...session, id: "ses_temporary" }),
-    });
+  it("retries the import once when the reserved id is still in use", async () => {
+    const { client, importMock, removeMock } = makeClient({});
+    importMock
+      .mockRejectedValueOnce(new Error("Session already exists"))
+      .mockResolvedValueOnce({});
     const adapter = createOpenCodeConversationAdapter(client);
 
-    await adapter.importConversation({
+    const result = await adapter.importConversation({
       conversationId: "chat_local",
       title: "New chat",
       messages,
@@ -371,10 +377,25 @@ describe("OpenCode conversation transfer adapter", () => {
       model: null,
     });
 
-    expect(importMock).toHaveBeenCalledTimes(1);
-    expect(removeMock).toHaveBeenCalledWith(
+    expect(result.sessionID).toBe("ses_temporary");
+    expect(importMock).toHaveBeenCalledTimes(2);
+    expect(removeMock).toHaveBeenCalledTimes(2);
+    expect(removeMock).toHaveBeenNthCalledWith(
+      1,
       { sessionID: "ses_temporary" },
       expect.objectContaining({ signal: undefined }),
+    );
+    expect(removeMock).toHaveBeenNthCalledWith(
+      2,
+      { sessionID: "ses_temporary" },
+      expect.objectContaining({ signal: undefined }),
+    );
+  });
+
+  it("flags on-device session ids from older builds", () => {
+    expect(isFabricatedOpenCodeSessionID("ses_mobile_abc123")).toBe(true);
+    expect(isFabricatedOpenCodeSessionID("ses_dcb65c0b9ffeabc123")).toBe(
+      false,
     );
   });
 
